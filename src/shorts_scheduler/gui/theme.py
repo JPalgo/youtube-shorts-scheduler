@@ -1,4 +1,5 @@
 """Dark theme: Qt palette, style sheet and the colours used in tables."""
+
 from __future__ import annotations
 
 from pathlib import Path

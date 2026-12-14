@@ -1,4 +1,5 @@
 """Qt thread that runs the (Qt-free) upload pipeline and forwards its events as signals."""
+
 from __future__ import annotations
 
 from PySide6.QtCore import QThread, Signal
@@ -29,11 +30,11 @@ class _SignalListener(PipelineListener):
 
 
 class UploadWorker(QThread):
-    log = Signal(str, str)              # level, message
-    phase = Signal(int, str)            # video_id, phase (download / upload)
-    progress = Signal(int, float)       # video_id, 0..1 within the current phase
+    log = Signal(str, str)  # level, message
+    phase = Signal(int, str)  # video_id, phase (download / upload)
+    progress = Signal(int, float)  # video_id, 0..1 within the current phase
     video_finished = Signal(int, bool)  # video_id, success
-    overall = Signal(int, int)          # done, total
+    overall = Signal(int, int)  # done, total
 
     def __init__(self, db: Database, provider: UploaderProvider | None, dry_run: bool, parent=None):
         super().__init__(parent)

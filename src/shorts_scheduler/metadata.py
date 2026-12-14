@@ -1,4 +1,5 @@
 """Title, description and tags of a video from the settings (shared / per video) plus validation."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

@@ -1,4 +1,5 @@
 """Small GUI helpers."""
+
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
@@ -14,18 +15,23 @@ def friendly_error(e: Exception) -> str:
     if name == "WSGITimeoutError":
         return "Sign-in was not completed in time. Please try again."
     if name == "AccessDeniedError":
-        return ("Google denied access. If the app is in \"Testing\" mode, add this Google account as a test "
-                "user or publish the consent screen.")
+        return (
+            'Google denied access. If the app is in "Testing" mode, add this Google account as a test '
+            "user or publish the consent screen."
+        )
     if "Scope has changed" in str(e):
         return "Not all permissions were granted on the Google consent screen. Try again and tick all of them."
     if "accessNotConfigured" in str(e) or "has not been used in project" in str(e):
-        return ("This API is not enabled in your Google Cloud project. Enable it under "
-                "APIs & Services > Library and retry in a few minutes.\n\n" + str(e))
+        return (
+            "This API is not enabled in your Google Cloud project. Enable it under "
+            "APIs & Services > Library and retry in a few minutes.\n\n" + str(e)
+        )
     return f"{name}: {e}"
 
 
 class BackgroundTask(QThread):
     """Runs a blocking function (e.g. browser sign-in) off the GUI thread."""
+
     succeeded = Signal(object)
     failed = Signal(str)
 
@@ -77,10 +83,13 @@ def delete_shortcut(table: QTableWidget, callback) -> None:
 
 
 def confirm_remove(parent: QWidget, count: int) -> bool:
-    return confirm(parent, f"Remove {count} video(s) from the list?\n\n"
-                           "The files are NOT deleted (neither locally nor on Google Drive). Removed videos "
-                           "do not come back on the next scan; use \"Restore removed\" in the Videos tab "
-                           "to bring them back.")
+    return confirm(
+        parent,
+        f"Remove {count} video(s) from the list?\n\n"
+        "The files are NOT deleted (neither locally nor on Google Drive). Removed videos "
+        'do not come back on the next scan; use "Restore removed" in the Videos tab '
+        "to bring them back.",
+    )
 
 
 def debounce(parent: QWidget, ms: int, callback) -> QTimer:

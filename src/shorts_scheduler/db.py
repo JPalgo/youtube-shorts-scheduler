@@ -1,4 +1,5 @@
 """Application state in SQLite: channels, videos, settings, daily upload counter, event log."""
+
 from __future__ import annotations
 
 import json
@@ -129,8 +130,7 @@ class Database:
 
     def set_setting(self, key: str, value: str) -> None:
         self._exec(
-            "INSERT INTO settings(key, value) VALUES(?, ?) "
-            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            "INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (key, str(value)),
         )
 
@@ -186,9 +186,16 @@ class Database:
         rows = self._query("SELECT * FROM videos WHERE fingerprint = ?", (fingerprint,))
         return _row_to_video(rows[0]) if rows else None
 
-    def add_video(self, path: str, fingerprint: str, title: str,
-                  duration: float | None, width: int | None, height: int | None,
-                  drive_id: str | None = None) -> int:
+    def add_video(
+        self,
+        path: str,
+        fingerprint: str,
+        title: str,
+        duration: float | None,
+        width: int | None,
+        height: int | None,
+        drive_id: str | None = None,
+    ) -> int:
         cur = self._exec(
             "INSERT INTO videos(path, fingerprint, title, duration, width, height, drive_id) "
             "VALUES(?, ?, ?, ?, ?, ?, ?)",
@@ -236,9 +243,7 @@ class Database:
         return self.list_videos((*PENDING_STATUSES, STATUS_UPLOADING))
 
     def scheduled_videos(self) -> list[Video]:
-        rows = self._query(
-            "SELECT * FROM videos WHERE status = ? ORDER BY publish_at DESC", (STATUS_SCHEDULED,)
-        )
+        rows = self._query("SELECT * FROM videos WHERE status = ? ORDER BY publish_at DESC", (STATUS_SCHEDULED,))
         return [_row_to_video(r) for r in rows]
 
     def set_video_text(self, video_id: int, title: str | None = None, description: str | None = None) -> None:
@@ -297,10 +302,12 @@ class Database:
         """After a crash, videos in 'uploading' may or may not have reached YouTube: flag them for a manual check."""
         cur = self._exec(
             "UPDATE videos SET status = ?, error = ? WHERE status = ?",
-            (STATUS_FAILED,
-             "Upload interrupted (application closed?). Check YouTube Studio for this video "
-             "before uploading it again.",
-             STATUS_UPLOADING),
+            (
+                STATUS_FAILED,
+                "Upload interrupted (application closed?). Check YouTube Studio for this video "
+                "before uploading it again.",
+                STATUS_UPLOADING,
+            ),
         )
         return cur.rowcount
 
@@ -324,8 +331,7 @@ class Database:
 
     def increment_quota(self) -> None:
         self._exec(
-            "INSERT INTO quota_log(day, uploads) VALUES(?, 1) "
-            "ON CONFLICT(day) DO UPDATE SET uploads = uploads + 1",
+            "INSERT INTO quota_log(day, uploads) VALUES(?, 1) ON CONFLICT(day) DO UPDATE SET uploads = uploads + 1",
             (self._quota_day(),),
         )
 
@@ -338,5 +344,3 @@ class Database:
     def list_events(self, limit: int = 500) -> list[sqlite3.Row]:
         rows = self._query("SELECT ts, level, message FROM events ORDER BY id DESC LIMIT ?", (limit,))
         return list(reversed(rows))
-
-

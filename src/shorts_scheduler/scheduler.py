@@ -1,4 +1,5 @@
 """Computes publishAt times from the hours configured for each channel."""
+
 from __future__ import annotations
 
 import random
@@ -44,8 +45,9 @@ def is_safe_to_upload(publish_at: str, now_utc: datetime | None = None) -> bool:
     return from_iso(publish_at) > now_utc + timedelta(minutes=config.UPLOAD_SAFETY_MIN)
 
 
-def _random_times(day: date, window: tuple[time, time], earliest: datetime, taken: list[datetime],
-                  count: int, rng: random.Random) -> list[datetime]:
+def _random_times(
+    day: date, window: tuple[time, time], earliest: datetime, taken: list[datetime], count: int, rng: random.Random
+) -> list[datetime]:
     """Up to `count` random times of `day` inside the window, on a RANDOM_STEP_MIN grid,
     at least RANDOM_GAP_MIN away from everything in `taken`."""
     tz = local_tz()
@@ -68,10 +70,15 @@ def _random_times(day: date, window: tuple[time, time], earliest: datetime, take
     return picked
 
 
-def next_slots(slots: list[str], start_date: date, count: int, now_utc: datetime,
-               occupied: set[str] | frozenset[str] = frozenset(),
-               buffer_min: int = config.PLAN_BUFFER_MIN,
-               rng: random.Random | None = None) -> list[str]:
+def next_slots(
+    slots: list[str],
+    start_date: date,
+    count: int,
+    now_utc: datetime,
+    occupied: set[str] | frozenset[str] = frozenset(),
+    buffer_min: int = config.PLAN_BUFFER_MIN,
+    rng: random.Random | None = None,
+) -> list[str]:
     """Publish times (ISO UTC, ascending) for `count` videos of one channel. There is no per-day cap.
 
     Starting at `start_date`, the first day that still has a free configured hour is used: the configured
@@ -97,7 +104,7 @@ def next_slots(slots: list[str], start_date: date, count: int, now_utc: datetime
             if when >= earliest and when not in taken and when not in result:
                 free.append(when)
         if free:
-            result += free[:count - len(result)]
+            result += free[: count - len(result)]
             if len(result) < count:
                 result += _random_times(day, window, earliest, taken + result, count - len(result), rng)
             if len(result) == count:
@@ -106,13 +113,15 @@ def next_slots(slots: list[str], start_date: date, count: int, now_utc: datetime
     raise ScheduleError("Could not schedule all videos.")
 
 
-def build_schedule(order_by_account: dict[int, list[int]],
-                   slots_by_account: dict[int, list[str]],
-                   start_date: date,
-                   now_utc: datetime | None = None,
-                   occupied_by_account: dict[int, set[str]] | None = None,
-                   names: dict[int, str] | None = None,
-                   rng: random.Random | None = None) -> dict[int, str]:
+def build_schedule(
+    order_by_account: dict[int, list[int]],
+    slots_by_account: dict[int, list[str]],
+    start_date: date,
+    now_utc: datetime | None = None,
+    occupied_by_account: dict[int, set[str]] | None = None,
+    names: dict[int, str] | None = None,
+    rng: random.Random | None = None,
+) -> dict[int, str]:
     """Return video_id -> publishAt (ISO UTC) for every given channel."""
     now_utc = now_utc or datetime.now(UTC)
     occupied_by_account = occupied_by_account or {}
@@ -124,9 +133,10 @@ def build_schedule(order_by_account: dict[int, list[int]],
         slots = slots_by_account.get(account_id) or []
         if not slots:
             name = names.get(account_id, f"#{account_id}")
-            raise ScheduleError(f"Channel \"{name}\" has no publishing hours (Channels tab).")
-        times = next_slots(slots, start_date, len(video_ids), now_utc,
-                           occupied_by_account.get(account_id, set()), rng=rng)
+            raise ScheduleError(f'Channel "{name}" has no publishing hours (Channels tab).')
+        times = next_slots(
+            slots, start_date, len(video_ids), now_utc, occupied_by_account.get(account_id, set()), rng=rng
+        )
         result.update(zip(video_ids, times, strict=True))
     return result
 

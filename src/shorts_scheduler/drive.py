@@ -1,4 +1,5 @@
 """Google Drive ingest (read-only): links to files/folders, video listing, download with MD5 verification."""
+
 from __future__ import annotations
 
 import json
@@ -63,6 +64,7 @@ def parse_ids(text: str) -> list[str]:
 
 # ---------- sign-in ----------
 
+
 def token_path() -> Path:
     return config.paths().tokens_dir / "drive.json"
 
@@ -89,6 +91,7 @@ def account_email(service) -> str:
 
 # ---------- folders and files ----------
 
+
 def _error_message(e: HttpError) -> str:
     try:
         message = json.loads(e.content.decode("utf-8"))["error"]["message"]
@@ -102,8 +105,9 @@ def _error_message(e: HttpError) -> str:
 
 
 def _is_video(f: dict) -> bool:
-    return (f.get("mimeType", "").startswith("video/")
-            or Path(f.get("name", "")).suffix.lower() in config.VIDEO_EXTENSIONS)
+    return (
+        f.get("mimeType", "").startswith("video/") or Path(f.get("name", "")).suffix.lower() in config.VIDEO_EXTENSIONS
+    )
 
 
 def _to_drive_file(f: dict) -> DriveFile:
@@ -127,11 +131,19 @@ def list_videos(service, folder_id: str) -> list[DriveFile]:
     page_token = None
     while True:
         try:
-            resp = service.files().list(
-                q=query, pageSize=1000, pageToken=page_token, orderBy="name",
-                fields=f"nextPageToken, files({FILE_FIELDS})",
-                supportsAllDrives=True, includeItemsFromAllDrives=True,
-            ).execute()
+            resp = (
+                service.files()
+                .list(
+                    q=query,
+                    pageSize=1000,
+                    pageToken=page_token,
+                    orderBy="name",
+                    fields=f"nextPageToken, files({FILE_FIELDS})",
+                    supportsAllDrives=True,
+                    includeItemsFromAllDrives=True,
+                )
+                .execute()
+            )
         except HttpError as e:
             raise DriveError(_error_message(e)) from e
         files.extend(_to_drive_file(f) for f in resp.get("files", []) if _is_video(f))
@@ -143,7 +155,7 @@ def list_videos(service, folder_id: str) -> list[DriveFile]:
 @dataclass
 class Resolved:
     files: list[DriveFile]
-    folders: int = 0                                   # how many of the links were folders
+    folders: int = 0  # how many of the links were folders
     problems: list[str] = field(default_factory=list)  # links that could not be used, with the reason
 
 
@@ -160,7 +172,7 @@ def resolve(service, ids: list[str]) -> Resolved:
             problems.append(f"Link {n} ({file_id[:12]}...): {_error_message(e)}")
             continue
         if meta.get("trashed"):
-            problems.append(f"Link {n} \"{meta.get('name')}\": the file is in the trash.")
+            problems.append(f'Link {n} "{meta.get("name")}": the file is in the trash.')
         elif meta.get("mimeType") == FOLDER_MIME:
             folders += 1
             for f in list_videos(service, file_id):
@@ -168,14 +180,19 @@ def resolve(service, ids: list[str]) -> Resolved:
         elif _is_video(meta):
             files.setdefault(meta["id"], _to_drive_file(meta))
         else:
-            problems.append(f"Link {n} \"{meta.get('name')}\": not a video.")
+            problems.append(f'Link {n} "{meta.get("name")}": not a video.')
     return Resolved(files=list(files.values()), folders=folders, problems=problems)
 
 
-def download(service, file_id: str, dest: Path, expected_md5: str | None,
-             on_progress: Callable[[float], None] | None = None,
-             should_cancel: Callable[[], bool] | None = None,
-             sleep: Callable[[float], None] = time.sleep) -> None:
+def download(
+    service,
+    file_id: str,
+    dest: Path,
+    expected_md5: str | None,
+    on_progress: Callable[[float], None] | None = None,
+    should_cancel: Callable[[], bool] | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> None:
     """Downloads the file in chunks (retrying transient errors) and verifies its MD5 checksum."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     request = service.files().get_media(fileId=file_id, supportsAllDrives=True)
@@ -203,6 +220,6 @@ def download(service, file_id: str, dest: Path, expected_md5: str | None,
                 attempt += 1
                 if attempt > config.MAX_RETRIES:
                     raise DriveError(f"Download failed after {config.MAX_RETRIES} retries: {error}")
-                sleep(min(2 ** attempt, 60) + random.random())
+                sleep(min(2**attempt, 60) + random.random())
     if expected_md5 and fingerprint(dest) != expected_md5:
         raise DriveError("The downloaded file is corrupted (MD5 mismatch): try again.")

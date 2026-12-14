@@ -3,6 +3,7 @@
 It is independent of Qt. The GUI wraps it in a thread (see ``gui/worker.py``); tests and the CLI call
 ``UploadPipeline.run()`` directly with a ``FakeUploaderProvider``.
 """
+
 from __future__ import annotations
 
 import contextlib
@@ -43,11 +44,16 @@ class RunSummary:
 
 
 class UploadPipeline:
-    def __init__(self, db: Database, provider: UploaderProvider | None = None, *,
-                 drive_source: VideoSource | None = None,
-                 listener: PipelineListener | None = None,
-                 dry_run: bool = False,
-                 cache_dir: Path | None = None):
+    def __init__(
+        self,
+        db: Database,
+        provider: UploaderProvider | None = None,
+        *,
+        drive_source: VideoSource | None = None,
+        listener: PipelineListener | None = None,
+        dry_run: bool = False,
+        cache_dir: Path | None = None,
+    ):
         self.db = db
         self.dry_run = dry_run
         # A dry run never talks to Google: whatever provider was passed is ignored on purpose.
@@ -57,10 +63,10 @@ class UploadPipeline:
         self.drive_source: VideoSource = drive_source or DriveSource()
         self.listener = listener or PipelineListener()
         self.cache_dir = cache_dir
-        self._stop = False    # the user pressed Stop
-        self._halt = False    # API quota exhausted: stop starting new videos on every channel
+        self._stop = False  # the user pressed Stop
+        self._halt = False  # API quota exhausted: stop starting new videos on every channel
         self._lock = threading.Lock()
-        self._in_flight = 0   # uploads in progress (they count against the daily limit)
+        self._in_flight = 0  # uploads in progress (they count against the daily limit)
         self._done = 0
         self._total = 0
         self._drive_blocked: str | None = None
@@ -139,13 +145,17 @@ class UploadPipeline:
         self._total = len(videos)
         workers = min(parallel, len(queues)) or 1
 
-        self._log("INFO", f"Start: {self._total} videos on {len(queues)} channels, {workers} at a time"
-                          + (" (DRY RUN: nothing is sent)" if self.dry_run else ""))
+        self._log(
+            "INFO",
+            f"Start: {self._total} videos on {len(queues)} channels, {workers} at a time"
+            + (" (DRY RUN: nothing is sent)" if self.dry_run else ""),
+        )
         self.listener.overall(0, self._total)
 
         with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="upload") as pool:
-            futures = [pool.submit(self._run_account, account_id, queue, settings)
-                       for account_id, queue in queues.items()]
+            futures = [
+                pool.submit(self._run_account, account_id, queue, settings) for account_id, queue in queues.items()
+            ]
             for f in futures:
                 try:
                     f.result()
@@ -206,8 +216,11 @@ class UploadPipeline:
             self._fail(video, "File not found: scan the folder again.")
             return True
         if not scheduler.is_safe_to_upload(video.publish_at):
-            self._fail(video, f"Publish time {scheduler.format_local(video.publish_at)} has passed or is too "
-                              "close: recompute the schedule.")
+            self._fail(
+                video,
+                f"Publish time {scheduler.format_local(video.publish_at)} has passed or is too "
+                "close: recompute the schedule.",
+            )
             return True
 
         meta = metadata.resolve(video, settings, account.channel_title)
@@ -261,11 +274,13 @@ class UploadPipeline:
             self.db.mark_uploading(video.id)
             self.listener.phase(video.id, PHASE_UPLOAD)
             self._log("INFO", f"Uploading {video.filename} -> {account.channel_title}...")
-            body = youtube_api.build_body(meta, settings.get("category_id") or "22", video.publish_at,
-                                          settings.get("made_for_kids") == "1")
+            body = youtube_api.build_body(
+                meta, settings.get("category_id") or "22", video.publish_at, settings.get("made_for_kids") == "1"
+            )
             try:
                 youtube_id = ctx["uploader"].upload(
-                    file_path, body,
+                    file_path,
+                    body,
                     on_progress=lambda p, vid=video.id: self.listener.progress(vid, p),
                     should_cancel=self._user_stopped,
                 )
@@ -301,8 +316,11 @@ class UploadPipeline:
                 except OSError as e:
                     self._log("WARN", f"Uploaded, but moving {video.filename} failed: {e}")
             self.db.mark_scheduled(video.id, youtube_id, final_path, meta.title)
-            self._log("OK", f"Uploaded {video.filename} -> {account.channel_title}, publishes {when}: "
-                            f"https://youtu.be/{youtube_id}")
+            self._log(
+                "OK",
+                f"Uploaded {video.filename} -> {account.channel_title}, publishes {when}: "
+                f"https://youtu.be/{youtube_id}",
+            )
             self.listener.video_finished(video.id, True)
             self._count_done()
             return True
@@ -311,16 +329,21 @@ class UploadPipeline:
             if from_drive and file_path != Path(video.path):
                 file_path.unlink(missing_ok=True)
 
-    def _process_dry_run(self, video: Video, account: Account, settings: dict, meta, when: str,
-                         from_drive: bool) -> bool:
+    def _process_dry_run(
+        self, video: Video, account: Account, settings: dict, meta, when: str, from_drive: bool
+    ) -> bool:
         """Runs every check and the fake upload, but leaves the database and the files untouched."""
         uploader = self.provider.open(account)
         try:
-            body = youtube_api.build_body(meta, settings.get("category_id") or "22", video.publish_at,
-                                          settings.get("made_for_kids") == "1")
-            uploader.upload(Path(video.path), body,
-                            on_progress=lambda p, vid=video.id: self.listener.progress(vid, p),
-                            should_cancel=self._user_stopped)
+            body = youtube_api.build_body(
+                meta, settings.get("category_id") or "22", video.publish_at, settings.get("made_for_kids") == "1"
+            )
+            uploader.upload(
+                Path(video.path),
+                body,
+                on_progress=lambda p, vid=video.id: self.listener.progress(vid, p),
+                should_cancel=self._user_stopped,
+            )
         except youtube_api.Cancelled:
             return False
         except youtube_api.UploadError as e:
@@ -330,8 +353,10 @@ class UploadPipeline:
         finally:
             uploader.close()
         source = " (from Drive)" if from_drive else ""
-        self._log("INFO", f"[DRY RUN] {video.filename}{source} -> {account.channel_title}, publishes {when}, "
-                          f"title: \"{meta.title}\"")
+        self._log(
+            "INFO",
+            f'[DRY RUN] {video.filename}{source} -> {account.channel_title}, publishes {when}, title: "{meta.title}"',
+        )
         self.listener.video_finished(video.id, True)
         self._count_done()
         return True
@@ -342,9 +367,11 @@ class UploadPipeline:
         self.listener.phase(video.id, PHASE_DOWNLOAD)
         try:
             self.drive_source.download(
-                video, dest,
+                video,
+                dest,
                 on_progress=lambda p, vid=video.id: self.listener.progress(vid, p),
-                should_cancel=self._user_stopped)
+                should_cancel=self._user_stopped,
+            )
         except BaseException:
             dest.unlink(missing_ok=True)
             raise

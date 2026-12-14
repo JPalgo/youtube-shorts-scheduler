@@ -4,6 +4,7 @@
 
 On Windows the offscreen Qt platform needs a font directory: set QT_QPA_FONTDIR=C:/Windows/Fonts.
 """
+
 import os
 import sys
 import tempfile

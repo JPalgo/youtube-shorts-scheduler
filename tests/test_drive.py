@@ -24,6 +24,7 @@ FOLDER = "1FoLdErGhIjKlMnOpQrStUvWxYz012345"
 
 # ---------- links ----------
 
+
 def test_parse_ids_mixed_bulk_paste():
     text = f"""
     https://drive.google.com/file/d/{FILE_A}/view?usp=sharing
@@ -48,9 +49,12 @@ def test_parse_twenty_links():
 
 # ---------- resolving links ----------
 
+
 def http_error(status):
-    return HttpError(httplib2.Response({"status": status}),
-                     json.dumps({"error": {"message": "nope", "errors": [{"reason": "notFound"}]}}).encode())
+    return HttpError(
+        httplib2.Response({"status": status}),
+        json.dumps({"error": {"message": "nope", "errors": [{"reason": "notFound"}]}}).encode(),
+    )
 
 
 class _Exec:
@@ -73,6 +77,7 @@ class FakeDrive:
             if fileId not in self.meta:
                 raise http_error(404)
             return self.meta[fileId]
+
         return _Exec(run)
 
     def list(self, q, **_):
@@ -81,8 +86,14 @@ class FakeDrive:
 
 
 def video(id, name, md5):
-    return {"id": id, "name": name, "mimeType": "video/mp4", "md5Checksum": md5, "size": "100",
-            "videoMediaMetadata": {"width": 1080, "height": 1920, "durationMillis": "45000"}}
+    return {
+        "id": id,
+        "name": name,
+        "mimeType": "video/mp4",
+        "md5Checksum": md5,
+        "size": "100",
+        "videoMediaMetadata": {"width": 1080, "height": 1920, "durationMillis": "45000"},
+    }
 
 
 def test_resolve_files_folders_and_problems():
@@ -93,8 +104,13 @@ def test_resolve_files_folders_and_problems():
             "DOC": {"id": "DOC", "name": "notes", "mimeType": "application/pdf"},
             "TRASH": {**video("TRASH", "old.mp4", "md5t"), "trashed": True},
         },
-        children={FOLDER: [video(FILE_A, "a.mp4", "md5a"), video("C", "c.mov", "md5c"),
-                           {"id": "P", "name": "cover.png", "mimeType": "image/png"}]},
+        children={
+            FOLDER: [
+                video(FILE_A, "a.mp4", "md5a"),
+                video("C", "c.mov", "md5c"),
+                {"id": "P", "name": "cover.png", "mimeType": "image/png"},
+            ]
+        },
     )
     r = resolve(svc, [FILE_A, FOLDER, "DOC", "MISSING", "TRASH"])
     assert [f.id for f in r.files] == [FILE_A, "C"]  # A counts once, even though it is linked twice
@@ -111,7 +127,7 @@ def test_scan_drive_dedup_and_published(tmp_path):
     files = [
         DriveFile("id1", "a.mp4", "md5a", 1, 30.0, 1080, 1920),
         DriveFile("id2", "a_copy.mp4", "md5a", 1, 30.0, 1080, 1920),  # same content
-        DriveFile("id3", "b/c.mp4", None, 1, None, None, None),       # no md5, "/" in the name
+        DriveFile("id3", "b/c.mp4", None, 1, None, None, None),  # no md5, "/" in the name
     ]
     r = scan_drive(db, files)
     assert r.added == 2 and r.duplicates == ["a_copy.mp4"]
@@ -141,17 +157,20 @@ def test_local_and_drive_share_fingerprint(tmp_path):
 
 # ---------- download ----------
 
+
 def drive_with_media(content: bytes):
-    http = HttpMockSequence([({"status": "200", "content-range": f"bytes 0-{len(content) - 1}/{len(content)}"},
-                              content)])
+    http = HttpMockSequence(
+        [({"status": "200", "content-range": f"bytes 0-{len(content) - 1}/{len(content)}"}, content)]
+    )
     return build("drive", "v3", http=http)
 
 
 def test_download_verifies_md5(tmp_path):
     dest = tmp_path / "cache" / "f.mp4"
     progress = []
-    drive.download(drive_with_media(b"hello"), "fid", dest, hashlib.md5(b"hello").hexdigest(),
-                   on_progress=progress.append)
+    drive.download(
+        drive_with_media(b"hello"), "fid", dest, hashlib.md5(b"hello").hexdigest(), on_progress=progress.append
+    )
     assert dest.read_bytes() == b"hello"
     assert progress[-1] == 1.0
 
@@ -162,6 +181,7 @@ def test_download_rejects_corrupted(tmp_path):
 
 
 # ---------- uploading a Drive video through the pipeline ----------
+
 
 class FakeDriveSource:
     def __init__(self, error=None):
@@ -228,15 +248,18 @@ def test_dry_run_does_not_download_from_drive(tmp_path):
 
 # ---------- schema migration ----------
 
+
 def test_old_database_gets_drive_column(tmp_path):
     import sqlite3
 
     path = tmp_path / "old.db"
     con = sqlite3.connect(path)
-    con.execute("CREATE TABLE videos (id INTEGER PRIMARY KEY, path TEXT NOT NULL, fingerprint TEXT UNIQUE NOT NULL, "
-                "title TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', duration REAL, width INTEGER, "
-                "height INTEGER, account_id INTEGER, publish_at TEXT, status TEXT NOT NULL DEFAULT 'new', "
-                "youtube_id TEXT, error TEXT, uploaded_at TEXT)")
+    con.execute(
+        "CREATE TABLE videos (id INTEGER PRIMARY KEY, path TEXT NOT NULL, fingerprint TEXT UNIQUE NOT NULL, "
+        "title TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', duration REAL, width INTEGER, "
+        "height INTEGER, account_id INTEGER, publish_at TEXT, status TEXT NOT NULL DEFAULT 'new', "
+        "youtube_id TEXT, error TEXT, uploaded_at TEXT)"
+    )
     con.execute("INSERT INTO videos(path, fingerprint) VALUES('a.mp4', 'fp')")
     con.commit()
     con.close()

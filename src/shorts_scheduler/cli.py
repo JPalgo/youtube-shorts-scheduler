@@ -1,9 +1,11 @@
 """Command line entry point.
 
+Usage:
     shorts-scheduler                 start the desktop app
     shorts-scheduler gui --demo      start the desktop app with fictional channels (no credentials)
     shorts-scheduler demo            headless walk-through: split, plan, dry run, simulated upload
 """
+
 from __future__ import annotations
 
 import argparse
@@ -68,8 +70,9 @@ def run_gui(demo: bool) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="shorts-scheduler", description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        prog="shorts-scheduler", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     sub = parser.add_subparsers(dest="command")
     gui = sub.add_parser("gui", help="start the desktop app (default)")
     gui.add_argument("--demo", action="store_true", help="use fictional channels and a fake uploader")

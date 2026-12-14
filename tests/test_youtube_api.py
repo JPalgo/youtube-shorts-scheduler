@@ -59,12 +59,15 @@ def test_retries_then_succeeds_and_releases_file(video_file):
     video_file.rename(video_file.with_name("moved.mp4"))  # the file is not locked any more
 
 
-@pytest.mark.parametrize("error, exc", [
-    (http_error(403, "quotaExceeded"), youtube_api.QuotaExceeded),
-    (http_error(400, "uploadLimitExceeded"), youtube_api.UploadLimitExceeded),
-    (http_error(401, "authError"), youtube_api.AuthFailed),
-    (http_error(400, "invalidTitle"), youtube_api.UploadError),
-])
+@pytest.mark.parametrize(
+    "error, exc",
+    [
+        (http_error(403, "quotaExceeded"), youtube_api.QuotaExceeded),
+        (http_error(400, "uploadLimitExceeded"), youtube_api.UploadLimitExceeded),
+        (http_error(401, "authError"), youtube_api.AuthFailed),
+        (http_error(400, "invalidTitle"), youtube_api.UploadError),
+    ],
+)
 def test_error_classification(video_file, error, exc):
     with pytest.raises(exc):
         youtube_api.upload_video(FakeService([error]), video_file, {}, sleep=lambda s: None)

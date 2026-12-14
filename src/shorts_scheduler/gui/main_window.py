@@ -1,4 +1,5 @@
 """Main window with the tabs."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -94,8 +95,11 @@ class MainWindow(QMainWindow):
         self.plan_tab.log_message.connect(lambda *_: self._update_stats())
 
         self._build_menu()
-        self.statusBar().showMessage("Demo mode: fictional channels, no network access" if demo
-                                     else f"Data directory: {_display_path(config.paths().data_dir)}")
+        self.statusBar().showMessage(
+            "Demo mode: fictional channels, no network access"
+            if demo
+            else f"Data directory: {_display_path(config.paths().data_dir)}"
+        )
 
     def _build_menu(self) -> None:
         file_menu = self.menuBar().addMenu("File")
@@ -103,8 +107,7 @@ class MainWindow(QMainWindow):
         act_secret.triggered.connect(self.accounts_tab.pick_client_secret)
         act_secret.setEnabled(not self.demo)
         act_data = QAction("Open data directory", self)
-        act_data.triggered.connect(
-            lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(config.paths().data_dir))))
+        act_data.triggered.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(config.paths().data_dir))))
         act_quit = QAction("Quit", self)
         act_quit.triggered.connect(self.close)
         file_menu.addAction(act_secret)
@@ -128,8 +131,10 @@ class MainWindow(QMainWindow):
         settings = self.db.get_settings()
         channels = len(self.db.list_accounts(enabled_only=True))
         pending = len(self.db.pending_videos())
-        self.stats.setText(f"Channels: <b>{channels}</b>  |  To upload: <b>{pending}</b>  |  "
-                           f"Uploaded today: <b>{self.db.quota_today()}</b> / {settings['daily_limit']}")
+        self.stats.setText(
+            f"Channels: <b>{channels}</b>  |  To upload: <b>{pending}</b>  |  "
+            f"Uploaded today: <b>{self.db.quota_today()}</b> / {settings['daily_limit']}"
+        )
 
     def _on_tab_changed(self, index: int) -> None:
         self.videos_tab.flush()
@@ -149,13 +154,17 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event) -> None:
         self.videos_tab.flush()
         if self.plan_tab.is_uploading():
-            if not confirm(self, "An upload is running. Stop it and quit?\n\n"
-                                 "The video that is being uploaded right now will not be published."):
+            if not confirm(
+                self,
+                "An upload is running. Stop it and quit?\n\n"
+                "The video that is being uploaded right now will not be published.",
+            ):
                 event.ignore()
                 return
             self.plan_tab.stop_and_wait()
         if (self.accounts_tab.is_busy() or self.videos_tab.is_busy()) and not confirm(
-                self, "A browser sign-in is still running. Quit anyway?"):
+            self, "A browser sign-in is still running. Quit anyway?"
+        ):
             event.ignore()
             return
         event.accept()

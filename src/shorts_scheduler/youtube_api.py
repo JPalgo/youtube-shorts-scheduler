@@ -1,4 +1,5 @@
 """YouTube Data API v3 calls: channel lookup and a resumable upload with publishAt."""
+
 from __future__ import annotations
 
 import json
@@ -93,10 +94,14 @@ def build_body(meta: Metadata, category_id: str, publish_at: str, made_for_kids:
     }
 
 
-def upload_video(service, path: Path, body: dict,
-                 on_progress: Callable[[float], None] | None = None,
-                 should_cancel: Callable[[], bool] | None = None,
-                 sleep: Callable[[float], None] = time.sleep) -> str:
+def upload_video(
+    service,
+    path: Path,
+    body: dict,
+    on_progress: Callable[[float], None] | None = None,
+    should_cancel: Callable[[], bool] | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> str:
     """Uploads the file in chunks, retrying network errors and 5xx. Returns the YouTube video id."""
     media = MediaFileUpload(str(path), chunksize=config.UPLOAD_CHUNK_SIZE, resumable=True)
     try:
@@ -124,7 +129,7 @@ def upload_video(service, path: Path, body: dict,
                 attempt += 1
                 if attempt > config.MAX_RETRIES:
                     raise UploadError(f"Failed after {config.MAX_RETRIES} retries: {error}")
-                sleep(min(2 ** attempt, 60) + random.random())
+                sleep(min(2**attempt, 60) + random.random())
         if "id" not in response:
             raise UploadError(f"Unexpected YouTube response: {response}")
         if on_progress:

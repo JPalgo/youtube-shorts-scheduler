@@ -5,6 +5,7 @@
   credentials and no network, records every call, and can simulate latency and failures.
 * ``DriveSource``: downloads a Google Drive video to the local cache and verifies its MD5.
 """
+
 from __future__ import annotations
 
 import itertools
@@ -23,8 +24,13 @@ CancelCallback = Callable[[], bool]
 
 
 class Uploader(Protocol):
-    def upload(self, path: Path, body: dict, on_progress: ProgressCallback | None = None,
-               should_cancel: CancelCallback | None = None) -> str:
+    def upload(
+        self,
+        path: Path,
+        body: dict,
+        on_progress: ProgressCallback | None = None,
+        should_cancel: CancelCallback | None = None,
+    ) -> str:
         """Uploads one video and returns its YouTube id."""
 
     def close(self) -> None: ...
@@ -36,8 +42,13 @@ class UploaderProvider(Protocol):
 
 
 class VideoSource(Protocol):
-    def download(self, video: Video, dest: Path, on_progress: ProgressCallback | None = None,
-                 should_cancel: CancelCallback | None = None) -> None:
+    def download(
+        self,
+        video: Video,
+        dest: Path,
+        on_progress: ProgressCallback | None = None,
+        should_cancel: CancelCallback | None = None,
+    ) -> None:
         """Downloads a Drive video to `dest`. Raises ``auth.ReauthRequired`` / ``drive.DriveError``."""
 
     def close(self) -> None: ...
@@ -45,13 +56,13 @@ class VideoSource(Protocol):
 
 # ---------- real implementations ----------
 
+
 class YouTubeUploader:
     def __init__(self, service):
         self._service = service
 
     def upload(self, path, body, on_progress=None, should_cancel=None) -> str:
-        return youtube_api.upload_video(self._service, path, body, on_progress=on_progress,
-                                        should_cancel=should_cancel)
+        return youtube_api.upload_video(self._service, path, body, on_progress=on_progress, should_cancel=should_cancel)
 
     def close(self) -> None:
         close = getattr(self._service, "close", None)
@@ -75,8 +86,9 @@ class DriveSource:
         if self._service is None:
             self._service = drive.load_service()
         expected_md5 = None if video.fingerprint.startswith("drive:") else video.fingerprint
-        drive.download(self._service, video.drive_id, dest, expected_md5,
-                       on_progress=on_progress, should_cancel=should_cancel)
+        drive.download(
+            self._service, video.drive_id, dest, expected_md5, on_progress=on_progress, should_cancel=should_cancel
+        )
 
     def close(self) -> None:
         close = getattr(self._service, "close", None)
@@ -85,6 +97,7 @@ class DriveSource:
 
 
 # ---------- fake implementation (dry run and tests) ----------
+
 
 @dataclass
 class FakeUpload:

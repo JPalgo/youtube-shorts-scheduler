@@ -1,4 +1,5 @@
 """Shared builders for pipeline tests."""
+
 from datetime import UTC, datetime, timedelta
 
 from shorts_scheduler.db import Database

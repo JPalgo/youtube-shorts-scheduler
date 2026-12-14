@@ -4,6 +4,7 @@ Runtime data (SQLite database, OAuth tokens, download cache) lives in one data d
 Override it with the ``SHORTS_SCHEDULER_HOME`` environment variable; the default is
 ``~/.shorts-scheduler``. The Google OAuth client file is expected at ``<data dir>/client_secret.json``.
 """
+
 from __future__ import annotations
 
 import os

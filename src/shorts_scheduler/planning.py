@@ -1,4 +1,5 @@
 """High-level planning steps shared by the GUI, the CLI and the tests: split videos, compute publish times."""
+
 from __future__ import annotations
 
 import random
@@ -10,8 +11,13 @@ from .db import Database
 from .models import STATUS_FAILED
 
 
-def apply_schedule(db: Database, order: dict[int, list[int]], start: date,
-                   now: datetime | None = None, rng: random.Random | None = None) -> None:
+def apply_schedule(
+    db: Database,
+    order: dict[int, list[int]],
+    start: date,
+    now: datetime | None = None,
+    rng: random.Random | None = None,
+) -> None:
     """Computes publish times for `order` (account_id -> video ids in publishing order) and stores them.
     Raises ScheduleError when a channel has no hours configured."""
     accounts = {a.id: a for a in db.list_accounts()}
@@ -29,8 +35,9 @@ def apply_schedule(db: Database, order: dict[int, list[int]], start: date,
     db.set_publish_times(schedule)
 
 
-def distribute_and_schedule(db: Database, start: date, now: datetime | None = None,
-                            rng: random.Random | None = None) -> str:
+def distribute_and_schedule(
+    db: Database, start: date, now: datetime | None = None, rng: random.Random | None = None
+) -> str:
     """Randomly splits all pending videos evenly across the enabled channels and plans their times.
     Returns a one-line summary."""
     videos = db.pending_videos()
@@ -42,8 +49,7 @@ def distribute_and_schedule(db: Database, start: date, now: datetime | None = No
     return f"Split {len(videos)} videos across {len(accounts)} channels ({distributor.summarize(counts)})."
 
 
-def recompute(db: Database, start: date, now: datetime | None = None,
-              rng: random.Random | None = None) -> None:
+def recompute(db: Database, start: date, now: datetime | None = None, rng: random.Random | None = None) -> None:
     """Recomputes publish times keeping the current order. Videos that failed only because of a bad time
     (or anything else) get another chance."""
     videos = db.pending_videos()

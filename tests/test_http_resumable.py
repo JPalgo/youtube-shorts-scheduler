@@ -1,5 +1,6 @@
 """A real resumable upload through httplib2 to a local server that behaves like YouTube (HTTP 308 between
 chunks). Guards against the "Redirected but the response is missing a Location" error."""
+
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -58,8 +59,11 @@ def server():
 
 
 def local_youtube(port: int):
-    doc = json.loads(resources.files("googleapiclient").joinpath(
-        "discovery_cache/documents/youtube.v3.json").read_text(encoding="utf-8"))
+    doc = json.loads(
+        resources.files("googleapiclient")
+        .joinpath("discovery_cache/documents/youtube.v3.json")
+        .read_text(encoding="utf-8")
+    )
     doc["rootUrl"] = f"http://127.0.0.1:{port}/"
     return build_from_document(doc, http=auth.make_http(Credentials(token="test")))
 
@@ -71,8 +75,9 @@ def test_multi_chunk_upload_with_308(server, tmp_path, monkeypatch):
     body = youtube_api.build_body(Metadata("Title", "Description", []), "22", "2026-10-15T10:00:00Z", False)
     progress = []
 
-    vid = youtube_api.upload_video(local_youtube(server.server_port), video, body,
-                                   on_progress=progress.append, sleep=lambda s: None)
+    vid = youtube_api.upload_video(
+        local_youtube(server.server_port), video, body, on_progress=progress.append, sleep=lambda s: None
+    )
 
     assert vid == "vid123"
     assert FakeYouTube.received == 700 * 1024

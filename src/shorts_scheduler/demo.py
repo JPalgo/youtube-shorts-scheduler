@@ -1,5 +1,6 @@
 """Demo data: fictional channels and tiny placeholder video files, so the app can be explored without any
 Google credentials. Nothing here talks to the network."""
+
 from __future__ import annotations
 
 import random

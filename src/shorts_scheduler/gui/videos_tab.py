@@ -1,4 +1,5 @@
 """Videos tab: source (local folder or Google Drive), title / description settings, list of videos."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -90,8 +91,9 @@ class VideosTab(QWidget):
         lr.addWidget(btn_folder)
 
         self.drive_links = QPlainTextEdit()
-        self.drive_links.setPlaceholderText("Paste links to videos (.../file/d/...) or folders (.../folders/...), "
-                                            "one per line.")
+        self.drive_links.setPlaceholderText(
+            "Paste links to videos (.../file/d/...) or folders (.../folders/...), one per line."
+        )
         self.drive_links.setFixedHeight(70)
         self.drive_links.textChanged.connect(self._update_links_count)
         self.links_count = QLabel("")
@@ -285,11 +287,16 @@ class VideosTab(QWidget):
         self.shared_desc.setEnabled(self.desc_shared.isChecked())
         self.edit_title.setEnabled(self.title_per.isChecked())
         self.edit_desc.setEnabled(self.desc_per.isChecked())
-        shared = [name for name, radio in (("title", self.title_shared), ("description", self.desc_shared))
-                  if radio.isChecked()]
+        shared = [
+            name
+            for name, radio in (("title", self.title_shared), ("description", self.desc_shared))
+            if radio.isChecked()
+        ]
         self.editor_hint.setText(
-            f"The shared {' and '.join(shared)} is edited on the left. "
-            "To edit it here, choose \"Own ... per video\"." if shared else "")
+            f'The shared {" and ".join(shared)} is edited on the left. To edit it here, choose "Own ... per video".'
+            if shared
+            else ""
+        )
 
     # ---------- source: folder ----------
 
@@ -335,8 +342,9 @@ class VideosTab(QWidget):
             warn(self, "Select client_secret.json first (Channels tab).")
             return
         self.btn_drive_login.setEnabled(False)
-        self.status_label.setText(f"Sign in to Google Drive in the browser (waiting up to "
-                                  f"{config.OAUTH_TIMEOUT // 60} min)...")
+        self.status_label.setText(
+            f"Sign in to Google Drive in the browser (waiting up to {config.OAUTH_TIMEOUT // 60} min)..."
+        )
         self._drive_task = BackgroundTask(drive.login, self)
         self._drive_task.succeeded.connect(self._on_drive_login_ok)
         self._drive_task.failed.connect(self._on_drive_login_failed)
@@ -381,8 +389,11 @@ class VideosTab(QWidget):
     def load_drive_links(self) -> None:
         text = self.drive_links.toPlainText()
         if not drive.parse_ids(text):
-            warn(self, "No Google Drive link found.\n\nPaste links to videos (.../file/d/...) or folders "
-                       "(.../folders/...), e.g. from Share > Copy link.")
+            warn(
+                self,
+                "No Google Drive link found.\n\nPaste links to videos (.../file/d/...) or folders "
+                "(.../folders/...), e.g. from Share > Copy link.",
+            )
             return
         self.db.set_setting("drive_links", text)
         self.scan()
@@ -398,7 +409,7 @@ class VideosTab(QWidget):
         if s["source"] == "drive":
             ids = drive.parse_ids(s["drive_links"])
             if not ids:
-                warn(self, "Paste links to Google Drive videos or folders and click \"Load links\".")
+                warn(self, 'Paste links to Google Drive videos or folders and click "Load links".')
                 return
             service = self._drive_service()
             if service is None:
@@ -438,11 +449,15 @@ class VideosTab(QWidget):
         self.status_label.setText(msg)
         extra = []
         if result.already_published and (s["source"] != "drive" or (resolved and not resolved.folders)):
-            extra.append(f"These videos are already on YouTube; the same file is never uploaded twice "
-                         f"(skipped {len(result.already_published)}):\n- " + "\n- ".join(result.already_published))
+            extra.append(
+                f"These videos are already on YouTube; the same file is never uploaded twice "
+                f"(skipped {len(result.already_published)}):\n- " + "\n- ".join(result.already_published)
+            )
         if result.duplicates:
-            extra.append("The same video appears several times in the source (copies skipped):\n- "
-                         + "\n- ".join(result.duplicates))
+            extra.append(
+                "The same video appears several times in the source (copies skipped):\n- "
+                + "\n- ".join(result.duplicates)
+            )
         if resolved and resolved.problems:
             extra.append("These links could not be used:\n- " + "\n- ".join(resolved.problems))
         if extra:
@@ -524,8 +539,9 @@ class VideosTab(QWidget):
         self._current_video_id = None
         self.db.remove_videos(ids)
         self.db.add_event("INFO", f"Removed {len(ids)} videos from the list.")
-        self.status_label.setText(f"Removed {len(ids)} videos. If they were already split, "
-                                  "use \"Recompute times\" in the Plan tab.")
+        self.status_label.setText(
+            f'Removed {len(ids)} videos. If they were already split, use "Recompute times" in the Plan tab.'
+        )
         self.refresh()
         self.videos_changed.emit()
 
@@ -533,8 +549,11 @@ class VideosTab(QWidget):
         count = self.db.removed_count()
         if not count:
             return
-        if not confirm(self, f"Restore {count} removed videos to the list?\n\n"
-                             "Videos that are no longer in the source disappear on the next scan."):
+        if not confirm(
+            self,
+            f"Restore {count} removed videos to the list?\n\n"
+            "Videos that are no longer in the source disappear on the next scan.",
+        ):
             return
         self.db.restore_removed()
         self.db.add_event("INFO", f"Restored {count} videos.")

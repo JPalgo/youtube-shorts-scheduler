@@ -92,7 +92,7 @@ def test_channels_upload_in_parallel_one_video_per_channel(tmp_path):
 
     assert len(provider.uploads) == 6
     assert all(v.status == STATUS_SCHEDULED for v in db.list_videos())
-    assert provider.max_concurrent == 3             # 3 channels at once
+    assert provider.max_concurrent == 3  # 3 channels at once
     assert provider.max_concurrent_per_account == 1  # never two videos of one channel at once
 
 

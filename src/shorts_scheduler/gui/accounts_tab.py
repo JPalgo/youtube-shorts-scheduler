@@ -1,4 +1,5 @@
 """Channels tab: OAuth client file, signed-in channels, publishing hours per channel."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -53,9 +54,13 @@ class AccountsTab(QWidget):
         # --- client_secret.json banner ---
         self.secret_box = QGroupBox("First: the Google OAuth client file")
         sb = QHBoxLayout(self.secret_box)
-        sb.addWidget(QLabel(
-            "No client_secret.json found. Create an OAuth client of type \"Desktop app\" in Google Cloud "
-            "(see Help > Google Cloud setup) and select the downloaded file."), 1)
+        sb.addWidget(
+            QLabel(
+                'No client_secret.json found. Create an OAuth client of type "Desktop app" in Google Cloud '
+                "(see Help > Google Cloud setup) and select the downloaded file."
+            ),
+            1,
+        )
         btn_secret = QPushButton("Select client_secret.json...")
         btn_secret.clicked.connect(self.pick_client_secret)
         sb.addWidget(btn_secret)
@@ -119,7 +124,8 @@ class AccountsTab(QWidget):
             "A channel's videos take these hours first. There is no per-day cap: extra videos get random "
             "times of the same day between the first and the last hour (at least 10 minutes apart). "
             f"A narrow window is never widened. Times are in {config.LOCAL_TZ} "
-            "(set SHORTS_SCHEDULER_TZ to change it).")
+            "(set SHORTS_SCHEDULER_TZ to change it)."
+        )
         hint.setWordWrap(True)
         theme.muted(hint)
 
@@ -165,8 +171,7 @@ class AccountsTab(QWidget):
                 slots.setForeground(theme.ERROR)
             self.table.setItem(r, self.COL_SLOTS, slots)
             enabled = QTableWidgetItem()
-            enabled.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled
-                             | Qt.ItemFlag.ItemIsSelectable)
+            enabled.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
             enabled.setCheckState(Qt.CheckState.Checked if acc.enabled else Qt.CheckState.Unchecked)
             self.table.setItem(r, self.COL_ENABLED, enabled)
             if acc.id == selected:
@@ -260,8 +265,9 @@ class AccountsTab(QWidget):
         self.btn_add.setEnabled(False)
         self.btn_reauth.setEnabled(False)
         self.table.setEnabled(False)
-        self.auth_status.setText(f"Sign in in the browser and pick a channel (waiting up to "
-                                 f"{config.OAUTH_TIMEOUT // 60} min)...")
+        self.auth_status.setText(
+            f"Sign in in the browser and pick a channel (waiting up to {config.OAUTH_TIMEOUT // 60} min)..."
+        )
         self._auth_thread = BackgroundTask(_sign_in, self)
         self._auth_thread.succeeded.connect(self._on_auth_ok)
         self._auth_thread.failed.connect(self._on_auth_failed)
@@ -279,7 +285,7 @@ class AccountsTab(QWidget):
             return
         acc = self.db.get_account(account_id)
         self._reauth_channel = acc.channel_id
-        info(self, f"A browser window opens. Sign in and pick the channel \"{acc.channel_title}\".")
+        info(self, f'A browser window opens. Sign in and pick the channel "{acc.channel_title}".')
         self._start_auth()
 
     def _on_auth_ok(self, result: tuple[str, str, str]) -> None:
@@ -290,12 +296,15 @@ class AccountsTab(QWidget):
         self._select_account(account_id)
         self.accounts_changed.emit()
         if self._reauth_channel and self._reauth_channel != channel_id:
-            warn(self, f"You signed in to a different channel (\"{title}\"), which was added as a new one. "
-                       "The old channel still needs to sign in again.")
+            warn(
+                self,
+                f'You signed in to a different channel ("{title}"), which was added as a new one. '
+                "The old channel still needs to sign in again.",
+            )
         elif self._reauth_channel:
-            info(self, f"Channel \"{title}\" signed in again.")
+            info(self, f'Channel "{title}" signed in again.')
         else:
-            info(self, f"Channel \"{title}\" added. Set its publishing hours on the right.")
+            info(self, f'Channel "{title}" added. Set its publishing hours on the right.')
 
     def _on_auth_failed(self, message: str) -> None:
         self.db.add_event("ERROR", f"Sign-in failed: {message}")
@@ -315,9 +324,12 @@ class AccountsTab(QWidget):
             warn(self, "Select the channel to remove.")
             return
         acc = self.db.get_account(account_id)
-        if not confirm(self, f"Remove channel \"{acc.channel_title}\" from the app?\n\n"
-                             "Its videos that were not uploaded yet go back to the pool. "
-                             "Videos already uploaded to YouTube are not affected."):
+        if not confirm(
+            self,
+            f'Remove channel "{acc.channel_title}" from the app?\n\n'
+            "Its videos that were not uploaded yet go back to the pool. "
+            "Videos already uploaded to YouTube are not affected.",
+        ):
             return
         Path(acc.token_file).unlink(missing_ok=True)
         self.db.delete_account(account_id)

@@ -1,4 +1,5 @@
 """Scanning the video source (folder or Google Drive), duplicate detection, moving files after upload."""
+
 from __future__ import annotations
 
 import hashlib
@@ -25,7 +26,7 @@ class ScanResult:
     removed: int = 0
     already_published: list[str] = field(default_factory=list)
     duplicates: list[str] = field(default_factory=list)  # the same video twice in the source
-    skipped_removed: int = 0                             # previously removed from the list by the user
+    skipped_removed: int = 0  # previously removed from the list by the user
 
 
 def fingerprint(path: Path) -> str:
@@ -39,10 +40,7 @@ def fingerprint(path: Path) -> str:
 
 
 def list_video_files(folder: Path) -> list[Path]:
-    return sorted(
-        p for p in folder.iterdir()
-        if p.is_file() and p.suffix.lower() in config.VIDEO_EXTENSIONS
-    )
+    return sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in config.VIDEO_EXTENSIONS)
 
 
 def probe(path: Path) -> tuple[float | None, int | None, int | None]:
@@ -51,9 +49,16 @@ def probe(path: Path) -> tuple[float | None, int | None, int | None]:
     if not ffprobe:
         return None, None, None
     cmd = [
-        ffprobe, "-v", "error", "-select_streams", "v:0",
-        "-show_entries", "stream=width,height:stream_side_data=rotation:stream_tags=rotate:format=duration",
-        "-of", "json", str(path),
+        ffprobe,
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "stream=width,height:stream_side_data=rotation:stream_tags=rotate:format=duration",
+        "-of",
+        "json",
+        str(path),
     ]
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     try:
@@ -132,18 +137,18 @@ def _sync(db: Database, items: Iterable[SourceItem]) -> ScanResult:
 
 
 def scan_folder(db: Database, folder: Path) -> ScanResult:
-    return _sync(db, (
-        (fingerprint(p), str(p), None, lambda p=p: probe(p))
-        for p in list_video_files(folder)
-    ))
+    return _sync(db, ((fingerprint(p), str(p), None, lambda p=p: probe(p)) for p in list_video_files(folder)))
 
 
 def scan_drive(db: Database, files) -> ScanResult:
     """files: list of drive.DriveFile. Without an md5 (rare) the fingerprint is the Drive file id."""
-    return _sync(db, (
-        (f.md5 or f"drive:{f.id}", _safe_name(f.name), f.id, lambda f=f: (f.duration, f.width, f.height))
-        for f in files
-    ))
+    return _sync(
+        db,
+        (
+            (f.md5 or f"drive:{f.id}", _safe_name(f.name), f.id, lambda f=f: (f.duration, f.width, f.height))
+            for f in files
+        ),
+    )
 
 
 def _safe_name(name: str) -> str:

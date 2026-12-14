@@ -1,4 +1,5 @@
 """Plan tab: split videos across channels, publish times, start the upload."""
+
 from __future__ import annotations
 
 from collections import Counter
@@ -42,9 +43,9 @@ class PlanTab(QWidget):
         self.demo = demo
         self.worker: UploadWorker | None = None
         self._last_done = 0
-        self._rows: dict[int, int] = {}      # video_id -> table row
-        self._active: dict[int, str] = {}    # video_id -> "Uploading... 45%" (videos in progress)
-        self._names: dict[int, str] = {}     # video_id -> name for the "In progress" label
+        self._rows: dict[int, int] = {}  # video_id -> table row
+        self._active: dict[int, str] = {}  # video_id -> "Uploading... 45%" (videos in progress)
+        self._names: dict[int, str] = {}  # video_id -> name for the "In progress" label
         settings = db.get_settings()
 
         # --- top ---
@@ -54,8 +55,7 @@ class PlanTab(QWidget):
         self.start_date.setMinimumDate(QDate.currentDate())
         saved = QDate.fromString(settings["start_date"], "yyyy-MM-dd")
         self.start_date.setDate(saved if saved.isValid() and saved >= QDate.currentDate() else QDate.currentDate())
-        self.start_date.dateChanged.connect(
-            lambda d: self.db.set_setting("start_date", d.toString("yyyy-MM-dd")))
+        self.start_date.dateChanged.connect(lambda d: self.db.set_setting("start_date", d.toString("yyyy-MM-dd")))
         self.btn_distribute = QPushButton("Split randomly")
         self.btn_distribute.clicked.connect(self.distribute)
         self.btn_recompute = QPushButton("Recompute times")
@@ -96,8 +96,9 @@ class PlanTab(QWidget):
         self.limit = QSpinBox()
         self.limit.setRange(0, 100000)
         self.limit.setValue(int(settings["daily_limit"] or 0))
-        self.limit.setToolTip("How many uploads per day your Google Cloud project allows "
-                              "(see Google Cloud Console > Quotas).")
+        self.limit.setToolTip(
+            "How many uploads per day your Google Cloud project allows (see Google Cloud Console > Quotas)."
+        )
         self.limit.valueChanged.connect(self._on_limit_changed)
         self.parallel = QSpinBox()
         self.parallel.setRange(1, 10)
@@ -155,8 +156,9 @@ class PlanTab(QWidget):
         self._update_quota_label()
 
     def _update_quota_label(self) -> None:
-        self.quota_label.setText(f"Today: {self.db.quota_today()} / {self.limit.value()} "
-                                 "(resets at midnight Pacific time)")
+        self.quota_label.setText(
+            f"Today: {self.db.quota_today()} / {self.limit.value()} (resets at midnight Pacific time)"
+        )
 
     def refresh(self) -> None:
         self.start_date.setMinimumDate(QDate.currentDate())
@@ -164,8 +166,7 @@ class PlanTab(QWidget):
         accounts = self.db.list_accounts()
         by_id = {a.id: a for a in accounts}
         assignable = [a for a in accounts if a.enabled and not a.needs_reauth]
-        videos = sorted(self.db.plan_videos(),
-                        key=lambda v: (v.publish_at is None, v.publish_at or "", v.filename))
+        videos = sorted(self.db.plan_videos(), key=lambda v: (v.publish_at is None, v.publish_at or "", v.filename))
 
         running = self.worker is not None
         self.table.setRowCount(0)
@@ -190,7 +191,8 @@ class PlanTab(QWidget):
             combo.setCurrentIndex(combo.findData(v.account_id) if v.account_id else 0)
             combo.setEnabled(not running)
             combo.currentIndexChanged.connect(
-                lambda _i, vid=v.id, c=combo: self._on_account_changed(vid, c.currentData()))
+                lambda _i, vid=v.id, c=combo: self._on_account_changed(vid, c.currentData())
+            )
             self.table.setCellWidget(r, self.COL_ACCOUNT, combo)
 
             when = scheduler.format_local(v.publish_at)
@@ -224,10 +226,17 @@ class PlanTab(QWidget):
         if unassigned:
             parts.append(f"<span style='color:{theme.ERROR_HEX}'>without a channel: {unassigned}</span>")
         if times:
-            parts.append(f"publishing from {scheduler.format_local(times[0])} to {scheduler.format_local(times[-1])} "
-                         f"({scheduler.local_tz().key})")
-        random_count = sum(1 for v in videos if v.publish_at and (acc := by_id.get(v.account_id))
-                           and scheduler.format_local(v.publish_at)[-5:] not in acc.slots)
+            parts.append(
+                f"publishing from {scheduler.format_local(times[0])} to {scheduler.format_local(times[-1])} "
+                f"({scheduler.local_tz().key})"
+            )
+        random_count = sum(
+            1
+            for v in videos
+            if v.publish_at
+            and (acc := by_id.get(v.account_id))
+            and scheduler.format_local(v.publish_at)[-5:] not in acc.slots
+        )
         if random_count:
             parts.append(f"random times (beyond the set hours): <b>{random_count}</b>")
         self.summary.setText(" | ".join(parts))
@@ -245,11 +254,16 @@ class PlanTab(QWidget):
             return
         no_slots = [a.channel_title for a in accounts if not a.slots]
         if no_slots:
-            warn(self, "These channels have no publishing hours:\n- " + "\n- ".join(no_slots)
-                 + "\n\nSet hours in the Channels tab or disable these channels.")
+            warn(
+                self,
+                "These channels have no publishing hours:\n- "
+                + "\n- ".join(no_slots)
+                + "\n\nSet hours in the Channels tab or disable these channels.",
+            )
             return
         if any(v.account_id for v in videos) and not confirm(
-                self, "The videos are already split. Split them all again (randomly)?"):
+            self, "The videos are already split. Split them all again (randomly)?"
+        ):
             return
         try:
             msg = planning.distribute_and_schedule(self.db, self._start())
@@ -290,12 +304,15 @@ class PlanTab(QWidget):
             return
         videos = self.db.pending_videos()
         if not any(v.account_id for v in videos):
-            info(self, "Nothing to upload. Click \"Split randomly\" first.")
+            info(self, 'Nothing to upload. Click "Split randomly" first.')
             return
         dry = self.dry_run.isChecked()
         if not dry and not self.demo and not auth.has_client_secret():
-            warn(self, "client_secret.json is missing: select it in the Channels tab, "
-                       "or tick \"Dry run\" to try the app without credentials.")
+            warn(
+                self,
+                "client_secret.json is missing: select it in the Channels tab, "
+                'or tick "Dry run" to try the app without credentials.',
+            )
             return
         if not self.recompute():
             return
@@ -304,13 +321,17 @@ class PlanTab(QWidget):
 
         accounts = {a.id: a for a in self.db.list_accounts()}
         counts = Counter(v.account_id for v in ready)
-        lines = "\n".join(f"- {name}: {n}" for name, n in sorted(
-            (accounts[a].channel_title, n) for a, n in counts.items() if a in accounts))
+        lines = "\n".join(
+            f"- {name}: {n}"
+            for name, n in sorted((accounts[a].channel_title, n) for a, n in counts.items() if a in accounts)
+        )
         times = sorted(v.publish_at for v in ready)
         mode = "[DRY RUN] " if dry else ("[DEMO: simulated upload] " if self.demo else "")
-        msg = (f"{mode}Upload {len(ready)} videos?\n\n{lines}\n\n"
-               f"First publication: {scheduler.format_local(times[0])}\n"
-               f"Last publication: {scheduler.format_local(times[-1])}")
+        msg = (
+            f"{mode}Upload {len(ready)} videos?\n\n{lines}\n\n"
+            f"First publication: {scheduler.format_local(times[0])}\n"
+            f"Last publication: {scheduler.format_local(times[-1])}"
+        )
         unassigned = len(videos) - len(ready)
         if unassigned:
             msg += f"\n\n{unassigned} videos without a channel will be skipped."
@@ -334,8 +355,16 @@ class PlanTab(QWidget):
         self.worker.start()
 
     def _set_running(self, running: bool) -> None:
-        for w in (self.btn_send, self.btn_distribute, self.btn_recompute, self.btn_remove,
-                  self.start_date, self.dry_run, self.limit, self.parallel):
+        for w in (
+            self.btn_send,
+            self.btn_distribute,
+            self.btn_recompute,
+            self.btn_remove,
+            self.start_date,
+            self.dry_run,
+            self.limit,
+            self.parallel,
+        ):
             w.setEnabled(not running)
         for r in range(self.table.rowCount()):
             combo = self.table.cellWidget(r, self.COL_ACCOUNT)

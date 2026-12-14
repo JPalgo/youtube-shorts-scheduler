@@ -73,16 +73,17 @@ def test_single_slot_repeats_daily_without_expanding_window():
     result = next_slots(["12:00"], date(2026, 10, 15), 3, NOW, rng=random.Random(5))
     assert result == [f"2026-10-{day}T10:00:00Z" for day in (15, 16, 17)]
 
+
 def test_narrow_slots_do_not_expand_window():
     result = next_slots(["12:30", "13:00"], date(2026, 10, 15), 8, NOW, rng=random.Random(5))
     assert len(result) == 8
     assert all("12:30" <= hm(value) <= "13:00" for value in result)
     assert_gaps(result)
 
+
 @pytest.mark.parametrize("day", [date(2026, 10, 24), date(2026, 10, 25), date(2026, 11, 10)])
 def test_requested_window_with_overflow_and_timezone(day):
-    result = next_slots(["12:30", "14:00", "15:30", "17:00", "18:00"], day, 40, NOW,
-                        rng=random.Random(7))
+    result = next_slots(["12:30", "14:00", "15:30", "17:00", "18:00"], day, 40, NOW, rng=random.Random(7))
     assert len(result) == len(set(result)) == 40
     assert all("12:30" <= hm(value) <= "18:00" for value in result)
     assert_gaps(result)
@@ -131,8 +132,7 @@ def test_build_schedule_per_account():
     order = {1: [10, 11, 12], 2: [20, 21, 22]}
     slots = {1: ["12:00", "16:00", "20:00"], 2: ["08:00"]}
     result = build_schedule(order, slots, date(2026, 10, 15), NOW, rng=random.Random(8))
-    assert [result[v] for v in (10, 11, 12)] == [
-        "2026-10-15T10:00:00Z", "2026-10-15T14:00:00Z", "2026-10-15T18:00:00Z"]
+    assert [result[v] for v in (10, 11, 12)] == ["2026-10-15T10:00:00Z", "2026-10-15T14:00:00Z", "2026-10-15T18:00:00Z"]
     times2 = [result[v] for v in (20, 21, 22)]
     assert times2 == [f"2026-10-{day}T06:00:00Z" for day in (15, 16, 17)]
 
@@ -164,8 +164,8 @@ def test_current_order_keeps_publish_order():
     videos = [
         v(1, 1, "2026-10-16T10:00:00Z"),
         v(2, 1, "2026-10-15T10:00:00Z"),
-        v(3, 1, None),               # moved without a time: goes last
+        v(3, 1, None),  # moved without a time: goes last
         v(4, 2, "2026-10-15T10:00:00Z"),
-        v(5, None, None),            # no channel: ignored
+        v(5, None, None),  # no channel: ignored
     ]
     assert scheduler.current_order(videos) == {1: [2, 1, 3], 2: [4]}

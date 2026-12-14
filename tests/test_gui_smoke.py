@@ -1,4 +1,5 @@
 """Headless smoke tests of the Qt GUI (QT_QPA_PLATFORM=offscreen, set in conftest.py)."""
+
 import pytest
 
 pytest.importorskip("PySide6")

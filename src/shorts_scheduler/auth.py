@@ -3,6 +3,7 @@
 The OAuth client (``client_secret.json``, type "Desktop app") is created by the user in Google Cloud and is
 never part of this repository.
 """
+
 from __future__ import annotations
 
 import json
@@ -37,7 +38,7 @@ def install_client_secret(src: Path) -> None:
     if "installed" not in data:
         kind = next(iter(data), "?")
         raise ValueError(
-            f"This is not a \"Desktop app\" OAuth client (the file contains \"{kind}\"). "
+            f'This is not a "Desktop app" OAuth client (the file contains "{kind}"). '
             "Create credentials of type Desktop app in Google Cloud."
         )
     paths = config.paths()
@@ -48,8 +49,7 @@ def install_client_secret(src: Path) -> None:
 
 def run_oauth_flow(scopes: list[str] | None = None, timeout: int = config.OAUTH_TIMEOUT) -> Credentials:
     """Opens the system browser, the user signs in and picks a channel. Blocks until done."""
-    flow = InstalledAppFlow.from_client_secrets_file(str(config.paths().client_secret_path),
-                                                     scopes or config.SCOPES)
+    flow = InstalledAppFlow.from_client_secrets_file(str(config.paths().client_secret_path), scopes or config.SCOPES)
     return flow.run_local_server(
         port=0,
         prompt="select_account consent",

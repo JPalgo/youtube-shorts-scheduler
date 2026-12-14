@@ -1,15 +1,16 @@
 """Plain data types shared by the database, the scheduler and the upload pipeline."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
 
-STATUS_NEW = "new"              # known, no channel assigned yet
-STATUS_PLANNED = "planned"      # has a channel and a publish time
+STATUS_NEW = "new"  # known, no channel assigned yet
+STATUS_PLANNED = "planned"  # has a channel and a publish time
 STATUS_UPLOADING = "uploading"
 STATUS_SCHEDULED = "scheduled"  # uploaded to YouTube, YouTube publishes it at publishAt
 STATUS_FAILED = "failed"
-STATUS_REMOVED = "removed"      # dropped from the list by the user; a rescan does not bring it back
+STATUS_REMOVED = "removed"  # dropped from the list by the user; a rescan does not bring it back
 
 PENDING_STATUSES = (STATUS_NEW, STATUS_PLANNED, STATUS_FAILED)
 
@@ -23,13 +24,13 @@ STATUS_LABELS = {
 }
 
 DEFAULT_SETTINGS = {
-    "source": "local",           # local | drive
+    "source": "local",  # local | drive
     "folder": "",
-    "drive_links": "",           # pasted links to Drive files / folders
+    "drive_links": "",  # pasted links to Drive files / folders
     "drive_email": "",
-    "title_mode": "shared",      # shared | per_video
+    "title_mode": "shared",  # shared | per_video
     "shared_title": "{file}",
-    "desc_mode": "shared",       # shared | per_video
+    "desc_mode": "shared",  # shared | per_video
     "shared_desc": "",
     "tags": "",
     "add_shorts_tag": "1",
@@ -38,7 +39,7 @@ DEFAULT_SETTINGS = {
     "start_date": "",
     "dry_run": "0",
     "daily_limit": "100",
-    "parallel": "3",             # how many channels upload at the same time
+    "parallel": "3",  # how many channels upload at the same time
 }
 
 

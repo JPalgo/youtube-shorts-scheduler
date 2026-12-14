@@ -1,11 +1,11 @@
 """Random, equal split of videos across channels."""
+
 from __future__ import annotations
 
 import random
 
 
-def distribute(video_ids: list[int], account_ids: list[int],
-               rng: random.Random | None = None) -> dict[int, list[int]]:
+def distribute(video_ids: list[int], account_ids: list[int], rng: random.Random | None = None) -> dict[int, list[int]]:
     """Return account_id -> list of video ids (in publishing order).
 
     Videos are shuffled and dealt out like cards, so the counts per channel differ by at most one

@@ -1,4 +1,5 @@
 """GUI entry point."""
+
 from __future__ import annotations
 
 import sys
@@ -40,7 +41,8 @@ def main(demo: bool = False) -> int:
     window.show()
     if stuck:
         QMessageBox.warning(
-            window, config.APP_NAME,
+            window,
+            config.APP_NAME,
             f"{stuck} video(s) were being uploaded when the application was closed.\n\n"
             "Check YouTube Studio before uploading them again; they are marked as Failed in the Plan tab.",
         )
