@@ -1,0 +1,42 @@
+[project]
+name = "shorts-scheduler"
+version = "0.1.0"
+description = "Desktop app that spreads a folder of short videos across your own YouTube channels and schedules them with publishAt."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [{ name = "Jakub Pawlikowski" }]
+dependencies = [
+    "PySide6-Essentials>=6.8",
+    "google-api-python-client>=2.150",
+    "google-auth>=2.35",
+    "google-auth-oauthlib>=1.2",
+    "google-auth-httplib2>=0.2",
+    "tzdata",
+]
+
+[project.scripts]
+shorts-scheduler = "shorts_scheduler.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/shorts_scheduler"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+ignore = ["B008"]
