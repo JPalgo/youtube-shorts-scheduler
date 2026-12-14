@@ -9,17 +9,19 @@ def distribute(video_ids: list[int], account_ids: list[int], rng: random.Random 
     """Return account_id -> list of video ids (in publishing order).
 
     Videos are shuffled and dealt out like cards, so the counts per channel differ by at most one
-    and no video lands on two channels.
+    and no video lands on two channels. The channel order is shuffled with the same rng, so when
+    the videos do not divide evenly the extra ones go to random channels, not always to the first.
     """
     if not account_ids:
         raise ValueError("No active channels: add a channel and enable it first.")
     rng = rng or random.Random()
     videos = list(video_ids)
     rng.shuffle(videos)
-    accounts = sorted(account_ids)
-    result: dict[int, list[int]] = {a: [] for a in accounts}
+    result: dict[int, list[int]] = {a: [] for a in sorted(account_ids)}
+    deal_order = list(result)
+    rng.shuffle(deal_order)
     for i, video_id in enumerate(videos):
-        result[accounts[i % len(accounts)]].append(video_id)
+        result[deal_order[i % len(deal_order)]].append(video_id)
     return result
 
 
