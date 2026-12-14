@@ -7,7 +7,7 @@ import random
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import scanner
+from . import config, scanner
 from .db import Database
 
 DEMO_CHANNELS = [
@@ -33,6 +33,8 @@ def seed(db: Database, home: Path, videos: int = 14, seed_value: int = 7) -> Pat
         account_id = db.upsert_account(channel_id, title, str(home / "tokens" / f"{channel_id}.json"))
         db.set_account_slots(account_id, slots)
 
+    # the fictional run uploads every demo video, so the real (conservative) default limit must not cut it short
+    db.set_setting("daily_limit", str(max(config.DEFAULT_DAILY_UPLOAD_LIMIT, videos)))
     db.set_setting("source", "local")
     db.set_setting("folder", str(folder))
     db.set_setting("shared_title", "{file} | {channel}")

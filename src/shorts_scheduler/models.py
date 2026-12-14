@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import config
+
 STATUS_NEW = "new"  # known, no channel assigned yet
 STATUS_PLANNED = "planned"  # has a channel and a publish time
 STATUS_UPLOADING = "uploading"
@@ -38,7 +40,7 @@ DEFAULT_SETTINGS = {
     "category_id": "22",
     "start_date": "",
     "dry_run": "0",
-    "daily_limit": "100",
+    "daily_limit": str(config.DEFAULT_DAILY_UPLOAD_LIMIT),
     "parallel": "3",  # how many channels upload at the same time
 }
 

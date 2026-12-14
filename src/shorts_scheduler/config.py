@@ -39,7 +39,10 @@ RANDOM_GAP_MIN = 10
 # this many minutes in the future.
 UPLOAD_SAFETY_MIN = 15
 
-DEFAULT_DAILY_UPLOAD_LIMIT = 100
+# Conservative default: the YouTube Data API quota of a project is shared by all its channels and a
+# videos.insert call is expensive, so the real number of uploads per day is often small. Raise it only
+# if your project has been granted more quota.
+DEFAULT_DAILY_UPLOAD_LIMIT = 6
 MAX_TITLE_LEN = 100
 MAX_DESC_BYTES = 5000
 MAX_TAGS_LEN = 500

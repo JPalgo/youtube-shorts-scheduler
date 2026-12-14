@@ -24,13 +24,13 @@ It only works with channels you own or manage, uses the official API and OAuth c
 
 ## Features
 
-- **Random, equal split**: videos are shuffled and dealt out like cards, so channel counts differ by at most one (15 videos on 5 channels is 3 each, 17 is 4, 4, 3, 3, 3) and no video lands on two channels.
+- **Random, equal split**: videos are shuffled and dealt out like cards, so channel counts differ by at most one (15 videos on 5 channels is 3 each; 17 is 4, 4, 3, 3, 3, and the two channels that get the extra videos are chosen at random, not always the first ones) and no video lands on two channels.
 - **Per-channel publishing hours**: each channel takes its own hours first. Extra videos get random free times of the same day between the first and the last hour (5 minute grid, at least 10 minutes apart); the next day starts only when the window is full. All times are stored in UTC, entered in a configurable time zone, and DST changes are handled (covered by a test).
 - **Scheduled uploads**: private upload with `publishAt`, so YouTube makes the video public by itself. A time that has passed (or is too close) is refused instead of publishing the video immediately.
 - **Resumable chunked upload** with retries for network errors and 5xx, correct handling of YouTube's `308 Resume Incomplete`, and clean cancellation.
 - **Never uploads the same video twice**: every video is fingerprinted by the MD5 of its content, the same value Google Drive reports as `md5Checksum`. Renames, copies and a video that shows up on Drive after being uploaded from disk are all recognised.
 - **Optional Google Drive ingest** (read-only scope): paste file and folder links in any layout, the app resolves them, downloads each video just before its upload, **verifies the MD5**, and deletes the local copy afterwards. Nothing on Drive is modified.
-- **Parallel channels, sequential per channel**: several channels upload at once, a channel never uploads two videos at the same time. A daily upload limit is enforced under concurrency (in-flight uploads are reserved against it).
+- **Parallel channels, sequential per channel**: several channels upload at once, a channel never uploads two videos at the same time. A daily upload limit (default 6, see below) is enforced under concurrency (in-flight uploads are reserved against it).
 - **Dry run with a `FakeUploader`**: runs every check and the whole pipeline without credentials or network. The pipeline replaces the uploader itself in dry-run mode, so a dry run cannot send anything by accident.
 - **Failure handling**: quota exhausted halts the run, a channel's own upload limit blocks only that channel, revoked tokens flag only that channel for re-login, and videos left "uploading" after a crash are flagged for a manual check instead of being retried blindly.
 - Title/description templates (`{file}`, `{channel}`), per-video overrides, tags, category, `#Shorts` tag, duration/orientation warnings when `ffprobe` is installed.
@@ -113,23 +113,28 @@ uv run shorts-scheduler
 ### Using it with your own channels
 
 1. In [Google Cloud Console](https://console.cloud.google.com/) create a project and enable **YouTube Data API v3** (and **Google Drive API** if you want the Drive ingest).
-2. Configure the OAuth consent screen, add the scopes `youtube.upload`, `youtube.readonly` (and `drive.readonly` for Drive), and publish the app. In *Testing* mode, sign-ins expire after 7 days.
+2. Configure the OAuth consent screen, add the scopes `youtube.upload`, `youtube.readonly` (and `drive.readonly` for Drive), and publish the app. In *Testing* mode, sign-ins expire after 7 days. A published app that requests the sensitive `youtube.upload` scope shows an "unverified app" warning on the consent screen until it goes through Google's OAuth verification; for your own channels you can continue past it (Advanced, then continue), and the app works the same either way.
 3. Create an OAuth client of type **Desktop app** and download the JSON.
 4. Start the app and select that file in the **Channels** tab (or **File > Select client_secret.json**). It is copied to the data directory (`~/.shorts-scheduler`, override with `SHORTS_SCHEDULER_HOME`) and is git-ignored. Never commit it.
 5. Click **Add channel** and sign in; repeat for each of your channels.
 
-Two things to know about YouTube itself: videos uploaded through an API project that has not passed YouTube's [API compliance audit](https://support.google.com/youtube/contact/yt_api_form) are locked to private, which also disables scheduled publishing; and the default quota is limited, so set **Uploads per day** to what your project allows.
+Two things to know about YouTube itself: videos uploaded through an API project that has not passed YouTube's [API compliance audit](https://support.google.com/youtube/contact/yt_api_form) are locked to private, which also disables scheduled publishing; and the API quota belongs to the Google Cloud project, not to a channel, and is shared by all channels that use it. Uploads are expensive against that quota, so the number of uploads per day is limited by your project quota. The app's **Uploads per day** setting defaults to a conservative 6; check your quota in the Google Cloud console and raise it only if your project allows more.
 
 Publishing hours are interpreted in the time zone given by `SHORTS_SCHEDULER_TZ` (an IANA name such as `Europe/Warsaw`; default `UTC`).
 
 ### Screenshots
 
-`uv run python scripts/capture_screenshots.py docs` renders the demo window headlessly (`QT_QPA_PLATFORM=offscreen`) and regenerates the images in `docs/`.
+`uv run python scripts/capture_screenshots.py docs` renders the demo window headlessly (`QT_QPA_PLATFORM=offscreen`) and regenerates the images in `docs/`. On Windows the offscreen platform needs a font directory, so set `QT_QPA_FONTDIR=C:/Windows/Fonts` first (PowerShell: `$env:QT_QPA_FONTDIR = "C:/Windows/Fonts"`).
+
+The **Channels** tab, where each channel gets its publishing hours:
+
+![Channels tab of the demo with per-channel publishing hours](docs/channels-tab.png)
 
 ## Testing
 
 ```bash
 uv run ruff check .
+uv run ruff format --check .
 uv run pytest -q
 ```
 
