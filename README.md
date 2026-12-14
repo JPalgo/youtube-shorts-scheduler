@@ -4,6 +4,8 @@
 
 Small PySide6 desktop app for uploading a batch of Shorts to several of my own YouTube channels. It splits the videos randomly and evenly between the channels, gives each one a publish time and uploads it as private with `publishAt` through the official YouTube Data API, so YouTube publishes it later by itself.
 
+It only works with channels you own or manage, goes through the official API and OAuth consent, and never stores your Google password.
+
 ![Plan tab in demo mode](docs/plan-tab.png)
 
 (Demo mode, fictional channels and placeholder files.)
